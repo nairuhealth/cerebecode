@@ -10,6 +10,10 @@ The open pull request in this repository is the demo: the Cerebe GitHub App revi
 curl -fsSL https://cerebe.ai/install.sh | sh
 ```
 
+## Warehouse receiving
+
+A signed-in buyer can record stock as it arrives. `POST /warehouse/receipts` takes `sku`, `quantity`, and `unitPriceCents`, and stores the line total in integer cents. Read one receipt with `GET /warehouse/receipts/:id`.
+
 ## Run it
 
 ```sh
