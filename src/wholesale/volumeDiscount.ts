@@ -7,7 +7,7 @@ export function volumeDiscountCents(subtotalCents: number): number {
 
 export function volumeDiscount(req: Request, res: Response): void {
   const subtotalCents = req.body?.subtotalCents;
-  if (!Number.isInteger(subtotalCents) || subtotalCents < 0) {
+  if (!Number.isSafeInteger(subtotalCents) || subtotalCents < 0) {
     res.status(400).json({ error: "subtotalCents must be a non-negative integer" });
     return;
   }

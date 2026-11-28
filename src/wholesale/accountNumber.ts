@@ -1,9 +1,12 @@
-import type { Request, Response } from "express";
+import type { Response } from "express";
+import type { AuthedRequest } from "../auth.js";
+import { accountForUser } from "./store.js";
 
-export function accountNumber(): string {
-  return `AC-${Math.floor(Math.random() * 1_000_000_000)}`;
-}
-
-export function issueAccountNumber(_req: Request, res: Response): void {
-  res.json({ accountNumber: accountNumber() });
+export function issueAccountNumber(req: AuthedRequest, res: Response): void {
+  const account = accountForUser(req.userId ?? "");
+  if (!account) {
+    res.status(404).json({ error: "account not found" });
+    return;
+  }
+  res.json({ accountNumber: account.accountNumber });
 }

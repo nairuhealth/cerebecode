@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 
 /**
- * @returns {string}
+ * @returns {number}
  */
 export function quotedCents(cents: number): number {
   return cents;
@@ -9,7 +9,7 @@ export function quotedCents(cents: number): number {
 
 export function quoteCents(req: Request, res: Response): void {
   const cents = req.body?.cents;
-  if (!Number.isInteger(cents) || cents < 0) {
+  if (!Number.isSafeInteger(cents) || cents < 0) {
     res.status(400).json({ error: "cents must be a non-negative integer" });
     return;
   }

@@ -4,6 +4,7 @@ export interface WholesaleAccount {
   id: string;
   userId: string;
   name: string;
+  accountNumber: string;
   creditLimitCents: number;
   termsDays: number;
   openedAt: number;

@@ -28,7 +28,7 @@ export function createApp() {
     }
   });
 
-  mountWholesale(app);
+  mountWholesale(app, config);
 
   return app;
 }
