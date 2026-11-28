@@ -10,6 +10,10 @@ The open pull request in this repository is the demo: the Cerebe GitHub App revi
 curl -fsSL https://cerebe.ai/install.sh | sh
 ```
 
+## Settlements
+
+A signed-in buyer can open a settlement against a credit balance and reserve part of it. `POST /settlements` takes `amountCents` and `balanceCents`. `POST /settlements/:id/reserve` reduces the remaining balance. Buyer context for the notice is `POST /settlements/context`.
+
 ## Run it
 
 ```sh
