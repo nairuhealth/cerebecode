@@ -36,6 +36,10 @@ A signed-in buyer can record an order and fetch an HMAC signature for it. `POST 
 
 `ORDER_SIGNING_KEY` and `ADMIN_REPORT_KEY` are required environment variables and are not stored in the repository. The order ledger is ephemeral to a single process: a restart drops it, and it is not shared across instances.
 
+## Logout
+
+`POST /logout` revokes the bearer token from `POST /login`. A missing or unknown token is 401. After a successful logout the same token is no longer accepted.
+
 ## Run it
 
 ```sh
