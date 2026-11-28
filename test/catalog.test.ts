@@ -47,5 +47,23 @@ describe("catalog carts", () => {
       .set("authorization", `Bearer ${token}`)
       .send({ items: [{ sku: "mug", quantity: 0 }] });
     expect(badQty.status).toBe(400);
+    const huge = await request(app)
+      .post("/catalog/carts")
+      .set("authorization", `Bearer ${token}`)
+      .send({ items: [{ sku: "mug", quantity: Number.MAX_SAFE_INTEGER }] });
+    expect(huge.status).toBe(400);
+    expect(huge.body.error).toContain("exceeds the supported range");
+  });
+
+  it("returns json for a malformed cart body", async () => {
+    const app = createApp();
+    const login = await request(app).post("/login").send({ userId: "buyer_json" });
+    const res = await request(app)
+      .post("/catalog/carts")
+      .set("authorization", `Bearer ${login.body.token}`)
+      .set("content-type", "application/json")
+      .send("{");
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("invalid json");
   });
 });

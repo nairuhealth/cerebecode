@@ -2,6 +2,5 @@
   "port": 8080,
   "currency": "USD",
   "sessionTtlSeconds": 1800,
-  "taxRateBasisPoints": 825,
-  "catalogRefreshHours": 6
+  "taxRateBasisPoints": 825
 }
