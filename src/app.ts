@@ -1,5 +1,6 @@
-import express, { type ErrorRequestHandler } from "express";
+import express from "express";
 import { loadConfig } from "./config.js";
+import { jsonErrors } from "./jsonErrors.js";
 import { login, requireSession, type AuthedRequest } from "./auth.js";
 import { totals, type LineItem } from "./billing.js";
 import { mountWarehouse } from "./warehouse/routes.js";
@@ -29,15 +30,7 @@ export function createApp() {
   });
 
   mountWarehouse(app);
-
-  const invalidJson: ErrorRequestHandler = (err, _req, res, next) => {
-    if (err instanceof SyntaxError) {
-      res.status(400).json({ error: "invalid json" });
-      return;
-    }
-    next(err);
-  };
-  app.use(invalidJson);
+  app.use(jsonErrors);
 
   return app;
 }

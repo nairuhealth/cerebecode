@@ -9,7 +9,8 @@ export function committedReceipts(): readonly WarehouseReceipt[] {
 }
 
 export function commitReceipt(receipt: WarehouseReceipt, now = Date.now()): WarehouseReceipt {
-  const recorded = { ...receipt, receivedAt: now, committed: true };
+  if (receipt.committed) return receipt;
+  const recorded = { ...receipt, committed: true, committedAt: now };
   committed.push(recorded);
   saveReceipt(recorded);
   return recorded;
@@ -21,5 +22,11 @@ export function commit(req: AuthedRequest, res: Response): void {
     res.status(404).json({ error: "receipt not found" });
     return;
   }
-  res.json(commitReceipt(receipt));
+  const before = committed.length;
+  const recorded = commitReceipt(receipt);
+  if (committed.length === before) {
+    res.json(recorded);
+    return;
+  }
+  res.json(recorded);
 }

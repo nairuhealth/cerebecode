@@ -1,0 +1,11 @@
+.git
+.github
+node_modules
+dist
+test
+cerebe
+cerebe.yaml
+*.md
+docs
+.claude
+.mcp.json
