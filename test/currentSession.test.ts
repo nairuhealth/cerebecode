@@ -23,6 +23,7 @@ describe("current session", () => {
     expect(login.status).toBe(201);
     const res = await request(app).get("/session").set("authorization", `Bearer ${login.body.token}`);
     expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.body).toEqual({ token: login.body.token, expiresAt: login.body.expiresAt });
     expect(res.body.password).toBeUndefined();
     expect(res.body.userId).toBeUndefined();

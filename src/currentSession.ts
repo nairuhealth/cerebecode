@@ -10,5 +10,6 @@ export function currentSession(req: AuthedRequest, res: Response): void {
     res.status(401).json({ error: "a valid session is required" });
     return;
   }
+  res.set("cache-control", "no-store");
   res.json({ token: session.token, expiresAt: session.expiresAt });
 }

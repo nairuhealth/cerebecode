@@ -38,7 +38,7 @@ A signed-in buyer can record an order and fetch an HMAC signature for it. `POST 
 
 ## Session
 
-`GET /session` returns the caller's session as `{ token, expiresAt }`, the same shape as `POST /login`. A missing or unknown bearer token is 401.
+`GET /session` returns the caller's session as `{ token, expiresAt }`, the same shape as `POST /login`, with `Cache-Control: no-store`. A missing or unknown bearer token is 401.
 
 ## Run it
 
