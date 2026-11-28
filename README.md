@@ -30,6 +30,12 @@ A signed-in buyer can open one wholesale account and read it back. Credit limits
 
 A signed-in buyer can place a purchase order priced with the configured tax rate. `POST /purchase-orders` takes the same line items as checkout. `GET /purchase-orders/:id` returns that buyer's order, and `GET /purchase-orders/:id/pick` returns the warehouse lines. List a page with `GET /purchase-orders/page`.
 
+## Signed orders
+
+A signed-in buyer can record an order and fetch an HMAC signature for it. `POST /signed-orders` takes checkout line items and an optional memo. Prices come from the server catalog. `GET /signed-orders/:id/signature` returns the signature. Finance downloads `GET /admin/signed-orders.csv` with `Authorization: Bearer` set to the report key.
+
+`ORDER_SIGNING_KEY` and `ADMIN_REPORT_KEY` are required environment variables and are not stored in the repository. The order ledger is ephemeral to a single process: a restart drops it, and it is not shared across instances.
+
 ## Run it
 
 ```sh
