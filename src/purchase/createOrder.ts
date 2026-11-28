@@ -3,7 +3,8 @@ import type { AuthedRequest } from "../auth.js";
 import { totals, type LineItem } from "../billing.js";
 import type { Config } from "../config.js";
 import { priceForSku } from "./catalog.js";
-import { createOrderId, getOrder, listOrdersPage, saveOrder, type PurchaseOrder } from "./store.js";
+import { MAX_PAGE_SIZE, pageSlice } from "./orderPage.js";
+import { createOrderId, getOrder, listOrdersFor, saveOrder, type PurchaseOrder } from "./store.js";
 
 const MAX_LINES = 100;
 
@@ -48,7 +49,8 @@ export function createOrder(config: Config) {
       saveOrder(order);
       res.status(201).json(order);
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      const message = (err as Error).message;
+      res.status(message === "order limit reached" ? 409 : 400).json({ error: message });
     }
   };
 }
@@ -63,5 +65,6 @@ export function readOrder(req: AuthedRequest, res: Response): void {
 }
 
 export function listOrders(req: AuthedRequest, res: Response): void {
-  res.json({ orders: listOrdersPage(req.userId ?? "") });
+  const rows = listOrdersFor(req.userId ?? "");
+  res.json({ orders: pageSlice(rows, 0, MAX_PAGE_SIZE), page: 0, pageSize: MAX_PAGE_SIZE });
 }

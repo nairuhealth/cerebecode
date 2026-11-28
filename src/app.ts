@@ -1,5 +1,6 @@
 import express from "express";
 import { loadConfig } from "./config.js";
+import { jsonErrors } from "./jsonErrors.js";
 import { login, requireSession, type AuthedRequest } from "./auth.js";
 import { totals, type LineItem } from "./billing.js";
 import { mountPurchaseOrders } from "./purchase/routes.js";
@@ -29,6 +30,7 @@ export function createApp() {
   });
 
   mountPurchaseOrders(app, config);
+  app.use(jsonErrors);
 
   return app;
 }
