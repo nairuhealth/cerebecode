@@ -1,7 +1,6 @@
-import { setTimeout as delay } from "node:timers/promises";
 import type { Response } from "express";
 import type { AuthedRequest } from "../auth.js";
-import { getSettlement, updateSettlementBalance } from "./store.js";
+import { getSettlement } from "./store.js";
 
 export const SERVER_CREDIT_CENTS = 500_000;
 
@@ -21,8 +20,7 @@ async function withUserLock<T>(userId: string, run: () => Promise<T>): Promise<T
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const tail = previous.then(() => gate);
-  locks.set(userId, tail);
+  locks.set(userId, previous.then(() => gate));
   await previous;
   try {
     return await run();
@@ -31,17 +29,31 @@ async function withUserLock<T>(userId: string, run: () => Promise<T>): Promise<T
   }
 }
 
-export async function reserveCredit(userId: string, amountCents: number): Promise<number> {
+export async function reserveCredit(settlementId: string, userId: string, amountCents: number): Promise<number> {
   return withUserLock(userId, async () => {
-    const before = currentCredit(userId);
-    if (amountCents > before) throw new RangeError("insufficient credit");
-    await delay(15);
-    const current = currentCredit(userId);
-    if (amountCents > current) throw new RangeError("insufficient credit");
-    const next = current - amountCents;
-    if (!Number.isSafeInteger(next) || next < 0) throw new RangeError("insufficient credit");
-    balances.set(userId, next);
-    return next;
+    const settlement = getSettlement(settlementId);
+    if (!settlement || settlement.captured) throw new RangeError("settlement is closed");
+    const room = settlement.amountCents - settlement.reservedCents;
+    if (amountCents > room) throw new RangeError("insufficient credit");
+    const available = currentCredit(userId);
+    if (amountCents > available) throw new RangeError("insufficient credit");
+    balances.set(userId, available - amountCents);
+    settlement.reservedCents += amountCents;
+    return currentCredit(userId);
+  });
+}
+
+export async function captureCredit(settlementId: string, userId: string): Promise<void> {
+  await withUserLock(userId, async () => {
+    const settlement = getSettlement(settlementId);
+    if (!settlement) throw new RangeError("settlement not found");
+    if (settlement.captured) return;
+    const uncovered = settlement.amountCents - settlement.reservedCents;
+    const available = currentCredit(userId);
+    if (uncovered > available) throw new RangeError("insufficient credit");
+    balances.set(userId, available - uncovered);
+    settlement.reservedCents = settlement.amountCents;
+    settlement.captured = true;
   });
 }
 
@@ -57,8 +69,7 @@ export async function reserve(req: AuthedRequest, res: Response): Promise<void> 
     return;
   }
   try {
-    const remainingCents = await reserveCredit(settlement.userId, amountCents);
-    updateSettlementBalance(settlement.userId, remainingCents);
+    const remainingCents = await reserveCredit(settlement.id, settlement.userId, amountCents);
     res.json({ remainingCents });
   } catch (err) {
     res.status(400).json({ error: (err as Error).message });

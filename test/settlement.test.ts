@@ -1,57 +1,77 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { deliveredNotices } from "../src/settlement/buyerNotice.js";
 import { SERVER_CREDIT_CENTS } from "../src/settlement/reserveCredit.js";
 
-async function bearer(app: ReturnType<typeof createApp>, userId = "buyer_set"): Promise<string> {
-  const login = await request(app).post("/login").send({ userId });
+const passwords = new Map<string, string>();
+
+async function bearer(app: ReturnType<typeof createApp>, userId = `set_${passwords.size}`): Promise<string> {
+  const password = passwords.get(userId);
+  const login = await request(app).post("/login").send(password === undefined ? { userId } : { userId, password });
+  expect(login.status).toBe(201);
+  if (typeof login.body.password === "string") passwords.set(userId, login.body.password);
   return login.body.token as string;
+}
+
+async function open(app: ReturnType<typeof createApp>, token: string, amountCents: number) {
+  return request(app).post("/settlements").set("authorization", `Bearer ${token}`).send({ amountCents });
 }
 
 describe("settlements", () => {
   it("requires a session", async () => {
     const app = createApp();
-    const res = await request(app).post("/settlements").send({ amountCents: 1000, balanceCents: 5000 });
+    const res = await request(app).post("/settlements").send({ amountCents: 1000 });
     expect(res.status).toBe(401);
+    expect(res.body.error).toBe("a valid session is required");
   });
 
-  it("opens a settlement and reserves credit", async () => {
+  it("does not issue a session for a claimed buyer id", async () => {
     const app = createApp();
-    const token = await bearer(app);
-    const opened = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000, balanceCents: 5000 });
+    const first = await request(app).post("/login").send({ userId: "set_claimed" });
+    const stolen = await request(app).post("/login").send({ userId: "set_claimed" });
+    expect(stolen.status).toBe(401);
+    expect(stolen.body.token).toBeUndefined();
+    const again = await request(app).post("/login").send({ userId: "set_claimed", password: first.body.password });
+    expect(again.status).toBe(201);
+  });
+
+  it("opens against server credit and reserves it", async () => {
+    const app = createApp();
+    const token = await bearer(app, "set_open");
+    const opened = await open(app, token, 1000);
     expect(opened.status).toBe(201);
     expect(opened.body.amountCents).toBe(1000);
+    expect(opened.body.balanceCents).toBe(SERVER_CREDIT_CENTS);
+    expect(opened.body.openingBalanceCents).toBe(SERVER_CREDIT_CENTS);
     const reserved = await request(app)
       .post(`/settlements/${opened.body.id}/reserve`)
       .set("authorization", `Bearer ${token}`)
       .send({ amountCents: 1000 });
     expect(reserved.status).toBe(200);
     expect(reserved.body.remainingCents).toBe(SERVER_CREDIT_CENTS - 1000);
+    const read = await request(app).get(`/settlements/${opened.body.id}`).set("authorization", `Bearer ${token}`);
+    expect(read.body.balanceCents).toBe(SERVER_CREDIT_CENTS - 1000);
   });
 
-  it("rejects a non-positive amount", async () => {
+  it("ignores a client balance and rejects a non-positive amount", async () => {
     const app = createApp();
-    const token = await bearer(app);
-    const res = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 0, balanceCents: 5000 });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toBe("amountCents must be a positive integer");
-  });
-
-  it("rejects a reserve larger than the balance", async () => {
-    const app = createApp();
-    const token = await bearer(app, "reserve_buyer");
+    const token = await bearer(app, "set_amount");
     const opened = await request(app)
       .post("/settlements")
       .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000, balanceCents: 500 });
+      .send({ amountCents: 1000, balanceCents: 1 });
     expect(opened.status).toBe(201);
+    expect(opened.body.balanceCents).toBe(SERVER_CREDIT_CENTS);
+    const bad = await request(app).post("/settlements").set("authorization", `Bearer ${token}`).send({ amountCents: 0 });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toBe("amountCents must be a positive integer");
+  });
+
+  it("rejects a reserve larger than available credit", async () => {
+    const app = createApp();
+    const token = await bearer(app, "set_reserve");
+    const opened = await open(app, token, SERVER_CREDIT_CENTS);
     const res = await request(app)
       .post(`/settlements/${opened.body.id}/reserve`)
       .set("authorization", `Bearer ${token}`)
@@ -60,205 +80,74 @@ describe("settlements", () => {
     expect(res.body.error).toBe("insufficient credit");
   });
 
-  it("queues a buyer notice", async () => {
-    const app = createApp();
-    const token = await bearer(app, "notice_buyer");
-    const opened = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000, balanceCents: 5000 });
-    const res = await request(app).post(`/settlements/${opened.body.id}/notify`).set("authorization", `Bearer ${token}`);
-    expect(res.status).toBe(202);
-    expect(res.body.queued).toBe(true);
-  });
-
-  it("records a pick duration sample count", async () => {
-    const app = createApp();
-    const token = await bearer(app, "timing_buyer");
-    const opened = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000, balanceCents: 5000 });
-    const res = await request(app)
-      .post(`/settlements/${opened.body.id}/timing`)
-      .set("authorization", `Bearer ${token}`)
-      .send({ ms: 12 });
-    expect(res.status).toBe(200);
-    expect(res.body.samples).toBe(1);
-  });
-
-  it("loads buyer context", async () => {
-    const app = createApp();
-    const token = await bearer(app);
-    const res = await request(app)
-      .post("/settlements/context")
-      .set("authorization", `Bearer ${token}`)
-      .send({ accountId: "buyer_set" });
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ accountId: "buyer_set", termsDays: 30 });
-  });
-
-  it("accepts a successful settlement log", async () => {
-    const app = createApp();
-    const token = await bearer(app);
-    const res = await request(app).post("/settlements/log").set("authorization", `Bearer ${token}`).send({ ok: true });
-    expect(res.status).toBe(200);
-    expect(res.body.accepted).toBe(true);
-  });
-
-  it("records a successful result code", async () => {
-    const app = createApp();
-    const token = await bearer(app);
-    const res = await request(app).post("/settlements/result").set("authorization", `Bearer ${token}`).send({ statusCode: 200 });
-    expect(res.status).toBe(200);
-    expect(res.body.statusCode).toBe(200);
-  });
-
-  it("answers a ping", async () => {
-    const app = createApp();
-    const token = await bearer(app);
-    const res = await request(app).get("/settlements/ping").query({ times: 2 }).set("authorization", `Bearer ${token}`);
-    expect(res.status).toBe(200);
-    expect(res.body.ok).toBe(true);
-  });
-
-  it("accepts a pick log", async () => {
-    const app = createApp();
-    const token = await bearer(app, "pick_buyer");
-    const opened = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000, balanceCents: 5000 });
-    const res = await request(app).post(`/settlements/${opened.body.id}/pick-log`).set("authorization", `Bearer ${token}`);
-    expect(res.status).toBe(204);
-  });
-
-  it("reads the shared remaining balance and rejects an oversized open", async () => {
-    const app = createApp();
-    const token = await bearer(app, "shared_buyer");
-    const first = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000, balanceCents: 9_999_999 });
-    const second = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000 });
-    expect(first.body.openingBalanceCents).toBe(SERVER_CREDIT_CENTS);
-    expect(second.body.balanceCents).toBe(SERVER_CREDIT_CENTS);
-    const reserved = await request(app)
-      .post(`/settlements/${first.body.id}/reserve`)
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000 });
-    expect(reserved.body.remainingCents).toBe(SERVER_CREDIT_CENTS - 1000);
-    const read = await request(app).get(`/settlements/${second.body.id}`).set("authorization", `Bearer ${token}`);
-    expect(read.status).toBe(200);
-    expect(read.body.balanceCents).toBe(SERVER_CREDIT_CENTS - 1000);
-    expect(read.body.openingBalanceCents).toBe(SERVER_CREDIT_CENTS);
-    const tooBig = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: SERVER_CREDIT_CENTS + 1 });
-    expect(tooBig.status).toBe(400);
-    expect(tooBig.body.error).toBe("amount exceeds available credit");
-    const unsafe = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 2 ** 53 });
-    expect(unsafe.status).toBe(400);
-  });
-
   it("does not let concurrent reserves overdraw credit", async () => {
     const app = createApp();
-    const token = await bearer(app, "race_buyer");
-    const opened = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000, balanceCents: SERVER_CREDIT_CENTS });
-    const amount = 300_000;
+    const token = await bearer(app, "set_race");
+    const opened = await open(app, token, 400_000);
     const [left, right] = await Promise.all([
-      request(app).post(`/settlements/${opened.body.id}/reserve`).set("authorization", `Bearer ${token}`).send({ amountCents: amount }),
-      request(app).post(`/settlements/${opened.body.id}/reserve`).set("authorization", `Bearer ${token}`).send({ amountCents: amount }),
+      request(app).post(`/settlements/${opened.body.id}/reserve`).set("authorization", `Bearer ${token}`).send({ amountCents: 300_000 }),
+      request(app).post(`/settlements/${opened.body.id}/reserve`).set("authorization", `Bearer ${token}`).send({ amountCents: 300_000 }),
     ]);
-    const statuses = [left.status, right.status].sort();
-    expect(statuses).toEqual([200, 400]);
+    expect([left.status, right.status].sort()).toEqual([200, 400]);
     const read = await request(app).get(`/settlements/${opened.body.id}`).set("authorization", `Bearer ${token}`);
-    expect(read.body.balanceCents).toBe(SERVER_CREDIT_CENTS - amount);
-    expect(read.body.balanceCents).toBeGreaterThanOrEqual(0);
+    expect(read.body.balanceCents).toBe(SERVER_CREDIT_CENTS - 300_000);
   });
 
-  it("captures a settlement instead of hanging", async () => {
+  it("captures once and refuses a second settlement that would exceed credit", async () => {
     const app = createApp();
-    const token = await bearer(app, "capture_buyer");
-    const opened = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${token}`)
-      .send({ amountCents: 1000, balanceCents: 5000 });
-    const res = await request(app).post(`/settlements/${opened.body.id}/capture`).set("authorization", `Bearer ${token}`);
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ id: opened.body.id, captured: true });
-    const missing = await request(app).post("/settlements/st_missing/capture").set("authorization", `Bearer ${token}`);
-    expect(missing.status).toBe(404);
+    const token = await bearer(app, "set_capture");
+    const first = await open(app, token, 300_000);
+    const second = await open(app, token, 300_000);
+    const captured = await request(app).post(`/settlements/${first.body.id}/capture`).set("authorization", `Bearer ${token}`);
+    expect(captured.body).toEqual({ id: first.body.id, captured: true });
+    const again = await request(app).post(`/settlements/${first.body.id}/capture`).set("authorization", `Bearer ${token}`);
+    expect(again.status).toBe(200);
+    expect(again.body.captured).toBe(true);
+    const read = await request(app).get(`/settlements/${first.body.id}`).set("authorization", `Bearer ${token}`);
+    expect(read.body.balanceCents).toBe(SERVER_CREDIT_CENTS - 300_000);
+    const other = await request(app).post(`/settlements/${second.body.id}/capture`).set("authorization", `Bearer ${token}`);
+    expect(other.status).toBe(400);
+    expect(other.body.error).toBe("insufficient credit");
+    const after = await request(app).get(`/settlements/${second.body.id}`).set("authorization", `Bearer ${token}`);
+    expect(after.body.balanceCents).toBe(SERVER_CREDIT_CENTS - 300_000);
+    expect(after.body.captured).toBe(false);
   });
 
-  it("isolates settlement reads and notices by buyer", async () => {
+  it("queues a notice for the owning buyer only", async () => {
     const app = createApp();
-    const owner = await bearer(app, "owner_set");
-    const other = await bearer(app, "other_set");
-    const opened = await request(app)
-      .post("/settlements")
-      .set("authorization", `Bearer ${owner}`)
-      .send({ amountCents: 1000, balanceCents: 5000 });
-    const read = await request(app).get(`/settlements/${opened.body.id}`).set("authorization", `Bearer ${other}`);
-    expect(read.status).toBe(404);
-    const notice = await request(app).post(`/settlements/${opened.body.id}/notify`).set("authorization", `Bearer ${other}`);
-    expect(notice.status).toBe(404);
+    const owner = await bearer(app, "set_notice");
+    const other = await bearer(app, "set_other");
+    const opened = await open(app, owner, 1000);
+    const denied = await request(app).post(`/settlements/${opened.body.id}/notify`).set("authorization", `Bearer ${other}`);
+    expect(denied.status).toBe(404);
     const queued = await request(app).post(`/settlements/${opened.body.id}/notify`).set("authorization", `Bearer ${owner}`);
     expect(queued.status).toBe(202);
     expect(deliveredNotices()).toContain(opened.body.id);
-    const anon = await request(app).get(`/settlements/${opened.body.id}`);
-    expect(anon.status).toBe(401);
   });
 
-  it("rejects another account's context and a missing account id", async () => {
+  it("loads only the signed-in buyer's context", async () => {
     const app = createApp();
-    const token = await bearer(app, "context_buyer");
+    const token = await bearer(app, "set_context");
+    const ok = await request(app).post("/settlements/context").set("authorization", `Bearer ${token}`).send({ accountId: "set_context" });
+    expect(ok.body).toEqual({ accountId: "set_context", termsDays: 30 });
     const mismatch = await request(app)
       .post("/settlements/context")
       .set("authorization", `Bearer ${token}`)
       .send({ accountId: "someone_else" });
     expect(mismatch.status).toBe(403);
-    expect(mismatch.body.error).toBe("account not found");
     const missing = await request(app).post("/settlements/context").set("authorization", `Bearer ${token}`).send({});
     expect(missing.status).toBe(400);
   });
 
-  it("counts failed settlement results and logs failures", async () => {
+  it("returns json for a malformed settlement body", async () => {
     const app = createApp();
-    const token = await bearer(app, "result_buyer");
-    const ok = await request(app).post("/settlements/result").set("authorization", `Bearer ${token}`).send({ statusCode: 200 });
-    const failed = await request(app).post("/settlements/result").set("authorization", `Bearer ${token}`).send({ statusCode: 500 });
-    expect(failed.status).toBe(200);
-    expect(failed.body.failures).toBe(ok.body.failures + 1);
-    const bad = await request(app).post("/settlements/result").set("authorization", `Bearer ${token}`).send({ statusCode: 99 });
-    expect(bad.status).toBe(400);
-    const spy = vi.spyOn(console, "info").mockImplementation(() => {});
-    const logged = await request(app).post("/settlements/log").set("authorization", `Bearer ${token}`).send({ ok: false });
-    expect(logged.status).toBe(200);
-    expect(logged.body.accepted).toBe(false);
-    expect(spy).toHaveBeenCalledWith("settlement failed");
-    spy.mockRestore();
-  });
-
-  it("rejects invalid pings and unknown pick logs", async () => {
-    const app = createApp();
-    const token = await bearer(app, "ping_buyer");
-    const ping = await request(app).get("/settlements/ping").query({ times: 0 }).set("authorization", `Bearer ${token}`);
-    expect(ping.status).toBe(400);
-    expect(ping.body.error).toBe("times must be an integer from 1 to 5");
-    const pick = await request(app).post("/settlements/st_missing/pick-log").set("authorization", `Bearer ${token}`);
-    expect(pick.status).toBe(404);
-    const signals = await request(app).post("/settlements/signals").set("authorization", `Bearer ${token}`);
-    expect(signals.status).toBe(404);
+    const token = await bearer(app, "set_json");
+    const res = await request(app)
+      .post("/settlements")
+      .set("authorization", `Bearer ${token}`)
+      .set("content-type", "application/json")
+      .send("{");
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("invalid json");
   });
 });

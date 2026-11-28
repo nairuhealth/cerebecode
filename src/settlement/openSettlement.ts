@@ -5,13 +5,8 @@ import { createSettlementId, getSettlement, saveSettlement } from "./store.js";
 
 export function openSettlement(req: AuthedRequest, res: Response): void {
   const amountCents = req.body?.amountCents;
-  const balanceCents = req.body?.balanceCents;
   if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
     res.status(400).json({ error: "amountCents must be a positive integer" });
-    return;
-  }
-  if (balanceCents !== undefined && (!Number.isSafeInteger(balanceCents) || balanceCents < 0)) {
-    res.status(400).json({ error: "balanceCents must be a non-negative integer" });
     return;
   }
   const userId = req.userId ?? "";
@@ -26,6 +21,7 @@ export function openSettlement(req: AuthedRequest, res: Response): void {
     amountCents,
     balanceCents: available,
     openingBalanceCents: available,
+    reservedCents: 0,
     createdAt: Date.now(),
     captured: false,
   };

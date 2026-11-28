@@ -6,6 +6,7 @@ export interface Settlement {
   amountCents: number;
   balanceCents: number;
   openingBalanceCents: number;
+  reservedCents: number;
   createdAt: number;
   captured: boolean;
 }
@@ -22,10 +23,4 @@ export function saveSettlement(settlement: Settlement): void {
 
 export function getSettlement(id: string): Settlement | undefined {
   return settlements.get(id);
-}
-
-export function updateSettlementBalance(userId: string, balanceCents: number): void {
-  for (const settlement of settlements.values()) {
-    if (settlement.userId === userId) settlement.balanceCents = balanceCents;
-  }
 }
