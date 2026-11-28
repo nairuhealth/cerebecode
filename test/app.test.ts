@@ -13,6 +13,9 @@ describe("checkout API", () => {
     const app = createApp();
     const login = await request(app).post("/login").send({ userId: "u_123" });
     expect(login.status).toBe(201);
+    expect(typeof login.body.token).toBe("string");
+    expect(login.body.token.length).toBeGreaterThan(0);
+    expect(typeof login.body.expiresAt).toBe("number");
     const res = await request(app)
       .post("/checkout")
       .set("authorization", `Bearer ${login.body.token}`)
