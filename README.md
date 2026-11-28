@@ -40,6 +40,14 @@ A signed-in buyer can record an order and fetch an HMAC signature for it. `POST 
 
 `GET /session` returns only `{ token, expiresAt }` — the token and expiry shared with `POST /login` — and never the password issued on first login. The response sets `Cache-Control: no-store`. A missing or unknown bearer token is 401.
 
+## Logout
+
+`POST /logout` revokes the bearer token from `POST /login` and returns that session as `{ token, expiresAt }`. A missing or unknown token is 401. After a successful logout the same token is no longer accepted.
+
+## Errors
+
+A malformed JSON body, a body larger than the parser allows, a corrupt compressed body, an unsupported content encoding, or an unsupported JSON charset is a JSON error: `{ "error": "<message>" }` with status 400, 413, or 415. Other client errors keep their own message.
+
 ## Run it
 
 ```sh

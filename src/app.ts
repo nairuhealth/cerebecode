@@ -3,6 +3,7 @@ import { loadConfig } from "./config.js";
 import { jsonErrors } from "./jsonErrors.js";
 import { login, requireSession, type AuthedRequest } from "./auth.js";
 import { currentSession } from "./currentSession.js";
+import { logout } from "./logout.js";
 import { totals, type LineItem } from "./billing.js";
 import { mountCatalog } from "./catalog/routes.js";
 import { mountPurchaseOrders } from "./purchase/routes.js";
@@ -22,6 +23,7 @@ export function createApp() {
 
   app.post("/login", login(config.sessionTtlSeconds));
   app.get("/session", requireSession, currentSession);
+  app.post("/logout", requireSession, logout);
 
   app.post("/checkout", requireSession, (req: AuthedRequest, res) => {
     const items = (req.body?.items ?? []) as LineItem[];
