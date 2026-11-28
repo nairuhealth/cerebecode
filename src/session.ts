@@ -6,7 +6,7 @@ export interface Session {
   expiresAt: number;
 }
 
-const sessions = new Map<string, Session>();
+export const sessions = new Map<string, Session>();
 
 export function createSession(userId: string, ttlSeconds: number, now = Date.now()): Session {
   const token = randomBytes(24).toString("base64url");

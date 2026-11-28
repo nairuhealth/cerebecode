@@ -10,6 +10,10 @@ The open pull request in this repository is the demo: the Cerebe GitHub App revi
 curl -fsSL https://cerebe.ai/install.sh | sh
 ```
 
+## Purchase orders
+
+A signed-in buyer can place a purchase order priced with the configured tax rate. `POST /purchase-orders` takes the same line items as checkout. `GET /purchase-orders/:id` returns that buyer's order, and `GET /purchase-orders/:id/pick` returns the warehouse lines. List a page with `GET /purchase-orders/page`.
+
 ## Run it
 
 ```sh
