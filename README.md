@@ -10,6 +10,10 @@ The open pull request in this repository is the demo: the Cerebe GitHub App revi
 curl -fsSL https://cerebe.ai/install.sh | sh
 ```
 
+## Catalog
+
+A signed-in buyer can price a cart from the catalog. `POST /catalog/carts` takes the same line items as checkout and returns integer cent totals. `GET /catalog/refresh` returns how many hours the catalog prices stay current.
+
 ## Run it
 
 ```sh
