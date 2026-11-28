@@ -10,6 +10,10 @@ The open pull request in this repository is the demo: the Cerebe GitHub App revi
 curl -fsSL https://cerebe.ai/install.sh | sh
 ```
 
+## Wholesale accounts
+
+A signed-in buyer can open one wholesale account and read it back. Credit limits are integer cents. Preview how much stored credit applies with `POST /wholesale/credit-preview`. Opening an account is `POST /wholesale/accounts` with `{ "name": "Northwind" }` and the bearer token from `POST /login`. The first login for a buyer id issues a password; a later login for that id must present it.
+
 ## Run it
 
 ```sh
