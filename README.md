@@ -26,6 +26,10 @@ A signed-in buyer can record stock as it arrives. `POST /warehouse/receipts` tak
 
 A signed-in buyer can open one wholesale account and read it back. Credit limits are integer cents. Preview how much stored credit applies with `POST /wholesale/credit-preview`. Opening an account is `POST /wholesale/accounts` with `{ "name": "Northwind" }` and the bearer token from `POST /login`. The first login for a buyer id issues a password; a later login for that id must present it.
 
+## Purchase orders
+
+A signed-in buyer can place a purchase order priced with the configured tax rate. `POST /purchase-orders` takes the same line items as checkout. `GET /purchase-orders/:id` returns that buyer's order, and `GET /purchase-orders/:id/pick` returns the warehouse lines. List a page with `GET /purchase-orders/page`.
+
 ## Run it
 
 ```sh

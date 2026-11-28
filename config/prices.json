@@ -1,0 +1,5 @@
+[
+  { "sku": "mug", "unitPriceCents": 1200 },
+  { "sku": "pen", "unitPriceCents": 350 },
+  { "sku": "crate", "unitPriceCents": 4800 }
+]
