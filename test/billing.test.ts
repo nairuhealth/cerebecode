@@ -12,4 +12,8 @@ describe("totals", () => {
   it("rejects a non-positive quantity", () => {
     expect(() => totals([{ sku: "mug", unitPriceCents: 1200, quantity: 0 }], 825)).toThrow(RangeError);
   });
+
+  it("rejects a line total outside the safe integer range", () => {
+    expect(() => totals([{ sku: "mug", unitPriceCents: Number.MAX_SAFE_INTEGER, quantity: 2 }], 825)).toThrow(RangeError);
+  });
 });

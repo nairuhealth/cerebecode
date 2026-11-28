@@ -1,7 +1,6 @@
 import type { Express } from "express";
 import { requireSession } from "../auth.js";
 import type { Config } from "../config.js";
-import { accountStanding } from "./accountStanding.js";
 import { createOrder, listOrders, readOrder } from "./createOrder.js";
 import { linePrices } from "./linePrices.js";
 import { pagedOrders } from "./orderPage.js";
@@ -19,9 +18,8 @@ export function mountPurchaseOrders(app: Express, config: Config): void {
   app.get("/purchase-orders", requireSession, listOrders);
   app.get("/purchase-orders/page", requireSession, pagedOrders);
   app.get("/purchase-orders/page-limit", requireSession, pageLimit);
-  app.post("/purchase-orders/rate-quote", requireSession, suppliedRate);
-  app.post("/purchase-orders/preview", requireSession, previewQuote);
-  app.post("/purchase-orders/standing", requireSession, accountStanding);
+  app.post("/purchase-orders/rate-quote", requireSession, suppliedRate(config));
+  app.post("/purchase-orders/preview", requireSession, previewQuote(config));
   app.post("/purchase-orders/unit-count", requireSession, unitCount);
   app.get("/purchase-orders/prices", requireSession, priceCatalog);
   app.get("/purchase-orders/search", requireSession, searchPrice);

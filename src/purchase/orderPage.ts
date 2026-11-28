@@ -1,12 +1,12 @@
 import type { Response } from "express";
 import type { AuthedRequest } from "../auth.js";
+import { clampPageSize } from "./pageLimit.js";
 import { listOrdersFor } from "./store.js";
 
 export function orderPage<T>(rows: T[], page: number, pageSize: number): T[] {
-  const slots = new Array<number>(pageSize);
-  for (let i = 0; i < slots.length; i += 1) slots[i] = i;
-  const start = page * pageSize;
-  return rows.slice(start, start + slots.length);
+  const size = clampPageSize(pageSize);
+  const start = page * size;
+  return rows.slice(start, start + size);
 }
 
 export function pagedOrders(req: AuthedRequest, res: Response): void {
@@ -16,6 +16,7 @@ export function pagedOrders(req: AuthedRequest, res: Response): void {
     res.status(400).json({ error: "page and pageSize must be non-negative integers" });
     return;
   }
+  const size = clampPageSize(pageSize);
   const rows = listOrdersFor(req.userId ?? "");
-  res.json({ orders: orderPage(rows, page, pageSize), page, pageSize });
+  res.json({ orders: orderPage(rows, page, size), page, pageSize: size });
 }

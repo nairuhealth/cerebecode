@@ -2,7 +2,10 @@ import type { Response } from "express";
 import type { AuthedRequest } from "../auth.js";
 import { totals, type LineItem } from "../billing.js";
 import type { Config } from "../config.js";
-import { createOrderId, getOrder, listOrdersFor, saveOrder, type PurchaseOrder } from "./store.js";
+import { priceForSku } from "./catalog.js";
+import { createOrderId, getOrder, listOrdersPage, saveOrder, type PurchaseOrder } from "./store.js";
+
+const MAX_LINES = 100;
 
 export function buildOrder(userId: string, items: LineItem[], config: Config, now = Date.now()): PurchaseOrder {
   const priced = totals(items, config.taxRateBasisPoints);
@@ -16,21 +19,31 @@ export function buildOrder(userId: string, items: LineItem[], config: Config, no
   };
 }
 
-function readItems(body: unknown): LineItem[] | undefined {
-  if (!body || typeof body !== "object") return undefined;
-  const items = (body as { items?: unknown }).items;
-  if (!Array.isArray(items)) return undefined;
-  return items as LineItem[];
+export function normalizeItems(body: unknown): LineItem[] {
+  if (!body || typeof body !== "object" || !Array.isArray((body as { items?: unknown }).items)) {
+    throw new RangeError("items are required");
+  }
+  const items = (body as { items: unknown[] }).items;
+  if (items.length === 0) throw new RangeError("items are required");
+  if (items.length > MAX_LINES) throw new RangeError("too many items");
+  return items.map((raw) => {
+    if (!raw || typeof raw !== "object") throw new RangeError("invalid item");
+    const sku = (raw as { sku?: unknown }).sku;
+    const quantity = (raw as { quantity?: unknown }).quantity;
+    if (typeof sku !== "string" || sku.length === 0) throw new RangeError("sku is required");
+    const unitPriceCents = priceForSku(sku);
+    if (unitPriceCents === undefined) throw new RangeError(`sku not found (${sku})`);
+    if (typeof quantity !== "number" || !Number.isSafeInteger(quantity) || quantity <= 0) {
+      throw new RangeError(`quantity must be a positive integer (${sku})`);
+    }
+    return { sku, unitPriceCents, quantity };
+  });
 }
 
 export function createOrder(config: Config) {
   return (req: AuthedRequest, res: Response): void => {
-    const items = readItems(req.body);
-    if (!items || items.length === 0) {
-      res.status(400).json({ error: "items are required" });
-      return;
-    }
     try {
+      const items = normalizeItems(req.body);
       const order = buildOrder(req.userId ?? "", items, config);
       saveOrder(order);
       res.status(201).json(order);
@@ -50,5 +63,5 @@ export function readOrder(req: AuthedRequest, res: Response): void {
 }
 
 export function listOrders(req: AuthedRequest, res: Response): void {
-  res.json({ orders: listOrdersFor(req.userId ?? "") });
+  res.json({ orders: listOrdersPage(req.userId ?? "") });
 }

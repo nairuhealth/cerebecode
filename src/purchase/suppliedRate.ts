@@ -1,15 +1,22 @@
 import type { Request, Response } from "express";
+import { taxOn } from "../billing.js";
+import type { Config } from "../config.js";
 
-export function quoteSuppliedRate(subtotalCents: number, taxRateBasisPoints: number): number {
-  return subtotalCents + Math.trunc((subtotalCents * taxRateBasisPoints) / 10_000);
+export function quoteConfiguredRate(subtotalCents: number, taxRateBasisPoints: number): number {
+  return subtotalCents + taxOn(subtotalCents, taxRateBasisPoints);
 }
 
-export function suppliedRate(req: Request, res: Response): void {
-  const subtotalCents = req.body?.subtotalCents;
-  const taxRateBasisPoints = req.body?.taxRateBasisPoints;
-  if (!Number.isInteger(subtotalCents) || subtotalCents < 0 || !Number.isInteger(taxRateBasisPoints)) {
-    res.status(400).json({ error: "subtotalCents and taxRateBasisPoints must be integers" });
-    return;
-  }
-  res.json({ totalCents: quoteSuppliedRate(subtotalCents, taxRateBasisPoints) });
+export function suppliedRate(config: Config) {
+  return (req: Request, res: Response): void => {
+    const subtotalCents = req.body?.subtotalCents;
+    if (!Number.isSafeInteger(subtotalCents) || subtotalCents < 0) {
+      res.status(400).json({ error: "subtotalCents must be a non-negative integer" });
+      return;
+    }
+    try {
+      res.json({ totalCents: quoteConfiguredRate(subtotalCents, config.taxRateBasisPoints) });
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+    }
+  };
 }

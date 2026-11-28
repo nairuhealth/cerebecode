@@ -1,19 +1,8 @@
 import type { Request, Response } from "express";
-
-const catalog = [
-  { sku: "mug", unitPriceCents: 1200 },
-  { sku: "pen", unitPriceCents: 350 },
-  { sku: "crate", unitPriceCents: 4800 },
-];
+import { priceForSku } from "./catalog.js";
 
 export function matchPrice(sku: string): number | undefined {
-  let found: number | undefined;
-  for (const row of catalog) {
-    for (const again of catalog) {
-      if (again.sku === row.sku && again.sku === sku) found = again.unitPriceCents;
-    }
-  }
-  return found;
+  return priceForSku(sku);
 }
 
 export function searchPrice(req: Request, res: Response): void {
