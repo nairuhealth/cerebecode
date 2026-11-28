@@ -5,8 +5,9 @@ function clientErrorMessage(type: string): string | undefined {
     case "entity.parse.failed":
       return "invalid json";
     case "entity.too.large":
-    case "request.size.invalid":
       return "request body is too large";
+    case "request.size.invalid":
+      return "content length does not match the body";
     case "charset.unsupported":
       return "unsupported charset";
     case "encoding.unsupported":
@@ -23,18 +24,25 @@ function clientErrorMessage(type: string): string | undefined {
   }
 }
 
+function isParserFailure(err: object, type: unknown): boolean {
+  if (typeof type === "string" && clientErrorMessage(type) !== undefined) return true;
+  if (err instanceof SyntaxError) return true;
+  const code = (err as { code?: unknown }).code;
+  return typeof code === "string" && code.startsWith("Z_");
+}
+
 export const jsonErrors: ErrorRequestHandler = (err, _req, res, next) => {
-  if (typeof err !== "object" || err === null) {
+  if (typeof err !== "object" || err === null || !isParserFailure(err, (err as { type?: unknown }).type)) {
     next(err);
     return;
   }
   const rawStatus = (err as { status?: unknown; statusCode?: unknown }).status ?? (err as { statusCode?: unknown }).statusCode;
   const type = (err as { type?: unknown }).type;
-  const status = typeof rawStatus === "number" ? rawStatus : err instanceof SyntaxError ? 400 : undefined;
-  if (typeof status === "number" && status >= 400 && status < 500) {
-    const known = typeof type === "string" ? clientErrorMessage(type) : undefined;
-    res.status(status).json({ error: known ?? (status === 413 ? "request body is too large" : "invalid request body") });
+  const known = typeof type === "string" ? clientErrorMessage(type) : undefined;
+  const status = typeof rawStatus === "number" ? rawStatus : 400;
+  if (status < 400 || status >= 500) {
+    next(err);
     return;
   }
-  next(err);
+  res.status(status).json({ error: known ?? "invalid request body" });
 };

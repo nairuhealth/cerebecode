@@ -42,7 +42,7 @@ A signed-in buyer can record an order and fetch an HMAC signature for it. `POST 
 
 ## Errors
 
-A malformed JSON body, a body larger than the parser allows, or an unsupported JSON charset is a JSON error: `{ "error": "<message>" }` with status 400, 413, or 415.
+A malformed JSON body, a body larger than the parser allows, a corrupt compressed body, an unsupported content encoding, or an unsupported JSON charset is a JSON error: `{ "error": "<message>" }` with status 400, 413, or 415. Other client errors keep their own message.
 
 ## Run it
 
