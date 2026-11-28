@@ -8,7 +8,6 @@ import { pickLog } from "./pickLog.js";
 import { pickTiming } from "./pickTiming.js";
 import { reserve } from "./reserveCredit.js";
 import { settlementResult } from "./resultCounter.js";
-import { runtimeSignals } from "./runtimeSignals.js";
 import { settlementLog } from "./settlementLog.js";
 import { ping } from "./settlementPing.js";
 
@@ -17,7 +16,6 @@ export function mountSettlements(app: Express): void {
   app.post("/settlements/context", requireSession, buyerContext);
   app.post("/settlements/result", requireSession, settlementResult);
   app.get("/settlements/ping", requireSession, ping);
-  app.post("/settlements/signals", requireSession, runtimeSignals);
   app.post("/settlements/log", requireSession, settlementLog);
   app.get("/settlements/:id", requireSession, readSettlement);
   app.post("/settlements/:id/capture", requireSession, captureSettlement);

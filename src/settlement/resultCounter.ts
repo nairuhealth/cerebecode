@@ -1,10 +1,12 @@
 import type { Request, Response } from "express";
 
 let saved = 0;
+let failures = 0;
 
-export function recordSettlementResult(statusCode: number): { statusCode: number; failures: number } {
-  saved += 1;
-  return { statusCode, failures: 0 };
+export function recordSettlementResult(statusCode: number): { statusCode: number; failures: number; saved: number } {
+  if (statusCode >= 400) failures += 1;
+  else saved += 1;
+  return { statusCode, failures, saved };
 }
 
 export function settlementResult(req: Request, res: Response): void {
