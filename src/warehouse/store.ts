@@ -8,6 +8,7 @@ export interface WarehouseReceipt {
   unitPriceCents: number;
   totalCents: number;
   receivedAt: number;
+  committed: boolean;
 }
 
 const receipts = new Map<string, WarehouseReceipt>();

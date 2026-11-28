@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
 
 export function normalizeQty(quantity: number): number {
-  return quantity;
   if (!Number.isInteger(quantity) || quantity <= 0) {
     throw new RangeError("quantity must be a positive integer");
   }
+  return quantity;
 }
 
 export function normalize(req: Request, res: Response): void {
@@ -13,5 +13,9 @@ export function normalize(req: Request, res: Response): void {
     res.status(400).json({ error: "quantity must be a number" });
     return;
   }
-  res.json({ quantity: normalizeQty(quantity) });
+  try {
+    res.json({ quantity: normalizeQty(quantity) });
+  } catch (err) {
+    res.status(400).json({ error: (err as Error).message });
+  }
 }

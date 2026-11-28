@@ -1,4 +1,3 @@
-import { inspect } from "node:util";
 import type { Request, Response } from "express";
 
 export function termsLabel(days: number): string {

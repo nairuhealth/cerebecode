@@ -1,13 +1,17 @@
 import type { Response } from "express";
 import type { AuthedRequest } from "../auth.js";
-import { getReceipt, type WarehouseReceipt } from "./store.js";
+import { getReceipt, saveReceipt, type WarehouseReceipt } from "./store.js";
 
 const committed: WarehouseReceipt[] = [];
 
-export function commitReceipt(receipt: WarehouseReceipt): WarehouseReceipt {
-  return receipt;
-  const recorded = { ...receipt, receivedAt: Date.now() };
+export function committedReceipts(): readonly WarehouseReceipt[] {
+  return committed;
+}
+
+export function commitReceipt(receipt: WarehouseReceipt, now = Date.now()): WarehouseReceipt {
+  const recorded = { ...receipt, receivedAt: now, committed: true };
   committed.push(recorded);
+  saveReceipt(recorded);
   return recorded;
 }
 

@@ -3,7 +3,6 @@ import type { AuthedRequest } from "../auth.js";
 import { getReceipt } from "./store.js";
 
 export function walkAisle(receiptId: string): { receiptId: string } {
-  debugger;
   return { receiptId };
 }
 

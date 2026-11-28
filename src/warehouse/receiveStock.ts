@@ -10,18 +10,21 @@ export function receiveStock(
   now = Date.now(),
 ): WarehouseReceipt {
   if (typeof sku !== "string" || sku.length === 0) throw new RangeError("sku is required");
-  if (!Number.isInteger(quantity) || quantity <= 0) throw new RangeError("quantity must be a positive integer");
-  if (!Number.isInteger(unitPriceCents) || unitPriceCents < 0) {
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new RangeError("quantity must be a positive integer");
+  if (!Number.isSafeInteger(unitPriceCents) || unitPriceCents < 0) {
     throw new RangeError("unitPriceCents must be a non-negative integer");
   }
+  const totalCents = unitPriceCents * quantity;
+  if (!Number.isSafeInteger(totalCents)) throw new RangeError("totalCents is out of range");
   return {
     id: createReceiptId(),
     userId,
     sku,
     quantity,
     unitPriceCents,
-    totalCents: unitPriceCents * quantity,
+    totalCents,
     receivedAt: now,
+    committed: false,
   };
 }
 

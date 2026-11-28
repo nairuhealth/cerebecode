@@ -1,4 +1,4 @@
-import express from "express";
+import express, { type ErrorRequestHandler } from "express";
 import { loadConfig } from "./config.js";
 import { login, requireSession, type AuthedRequest } from "./auth.js";
 import { totals, type LineItem } from "./billing.js";
@@ -29,6 +29,15 @@ export function createApp() {
   });
 
   mountWarehouse(app);
+
+  const invalidJson: ErrorRequestHandler = (err, _req, res, next) => {
+    if (err instanceof SyntaxError) {
+      res.status(400).json({ error: "invalid json" });
+      return;
+    }
+    next(err);
+  };
+  app.use(invalidJson);
 
   return app;
 }
