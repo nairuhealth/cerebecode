@@ -4,6 +4,7 @@ import { jsonErrors } from "./jsonErrors.js";
 import { login, requireSession, type AuthedRequest } from "./auth.js";
 import { totals, type LineItem } from "./billing.js";
 import { mountSettlements } from "./settlement/routes.js";
+import { mountWarehouse } from "./warehouse/routes.js";
 import { mountWholesale } from "./wholesale/routes.js";
 
 export function createApp() {
@@ -31,6 +32,7 @@ export function createApp() {
   });
 
   mountSettlements(app);
+  mountWarehouse(app);
   mountWholesale(app, config);
   app.use(jsonErrors);
 
