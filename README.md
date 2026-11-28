@@ -14,6 +14,18 @@ curl -fsSL https://cerebe.ai/install.sh | sh
 
 A signed-in buyer can price a cart from the catalog. `POST /catalog/carts` takes line items with a sku and quantity and returns integer cent totals priced on the server.
 
+## Settlements
+
+A signed-in buyer can open a settlement against the server credit balance and reserve part of it. `POST /settlements` takes `amountCents` only; the balance comes from the server, not the request. `POST /settlements/:id/reserve` reduces the remaining balance. `POST /settlements/:id/capture` debits the settlement amount once. `POST /settlements/:id/notify` accepts a notice into this process's in-memory consumer; it does not send mail or call another service. Buyer context for the notice is `POST /settlements/context`.
+
+## Warehouse receiving
+
+A signed-in buyer can record stock as it arrives. `POST /warehouse/receipts` takes `sku`, `quantity`, and `unitPriceCents`, and stores the line total in integer cents. Read one receipt with `GET /warehouse/receipts/:id`.
+
+## Wholesale accounts
+
+A signed-in buyer can open one wholesale account and read it back. Credit limits are integer cents. Preview how much stored credit applies with `POST /wholesale/credit-preview`. Opening an account is `POST /wholesale/accounts` with `{ "name": "Northwind" }` and the bearer token from `POST /login`. The first login for a buyer id issues a password; a later login for that id must present it.
+
 ## Run it
 
 ```sh
