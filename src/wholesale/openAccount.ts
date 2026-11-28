@@ -1,14 +1,13 @@
-import { randomInt } from "node:crypto";
 import type { Response } from "express";
 import type { AuthedRequest } from "../auth.js";
-import { accountForUser, createAccountId, saveAccount, type WholesaleAccount } from "./store.js";
+import { accountForUser, allocateAccountNumber, createAccountId, saveAccount, type WholesaleAccount } from "./store.js";
 
 export function buildAccount(userId: string, name: string, now = Date.now()): WholesaleAccount {
   return {
     id: createAccountId(),
     userId,
     name,
-    accountNumber: `AC-${randomInt(0, 1_000_000_000)}`,
+    accountNumber: allocateAccountNumber(),
     creditLimitCents: 250_000,
     termsDays: 30,
     openedAt: now,
