@@ -38,7 +38,7 @@ A signed-in buyer can record an order and fetch an HMAC signature for it. `POST 
 
 ## Logout
 
-`POST /logout` revokes the bearer token from `POST /login`. A missing or unknown token is 401. After a successful logout the same token is no longer accepted.
+`POST /logout` revokes the bearer token from `POST /login` and returns that session as `{ token, expiresAt }`. A missing or unknown token is 401. After a successful logout the same token is no longer accepted.
 
 ## Run it
 

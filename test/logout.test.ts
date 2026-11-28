@@ -23,8 +23,8 @@ describe("logout", () => {
     expect(login.status).toBe(201);
     const token = login.body.token as string;
     const gone = await request(app).post("/logout").set("authorization", `Bearer ${token}`);
-    expect(gone.status).toBe(204);
-    expect(gone.text).toBe("");
+    expect(gone.status).toBe(200);
+    expect(gone.body).toEqual({ token, expiresAt: login.body.expiresAt });
     const again = await request(app).post("/logout").set("authorization", `Bearer ${token}`);
     expect(again.status).toBe(401);
     expect(again.body).toEqual({ error: "a valid session is required" });
