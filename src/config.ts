@@ -18,5 +18,9 @@ export function loadConfig(): Config {
   for (const key of ["port", "currency", "sessionTtlSeconds", "taxRateBasisPoints", "catalogRefreshHours"] as const) {
     if (parsed[key] === undefined) throw new Error(`config: missing ${key}`);
   }
+  const hours = parsed.catalogRefreshHours;
+  if (typeof hours !== "number" || !Number.isSafeInteger(hours) || hours < 0) {
+    throw new Error("config: catalogRefreshHours must be a non-negative integer");
+  }
   return parsed as Config;
 }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "catalogRefreshHours": { "type": "string" }
+    "catalogRefreshHours": { "type": "integer", "minimum": 0 }
   },
   "required": ["catalogRefreshHours"]
 }
