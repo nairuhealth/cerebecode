@@ -1,7 +1,9 @@
 import express from "express";
 import { loadConfig } from "./config.js";
+import { jsonErrors } from "./jsonErrors.js";
 import { login, requireSession, type AuthedRequest } from "./auth.js";
 import { totals, type LineItem } from "./billing.js";
+import { mountSignedOrders } from "./signing/routes.js";
 
 export function createApp() {
   const config = loadConfig();
@@ -26,6 +28,9 @@ export function createApp() {
       res.status(400).json({ error: (err as Error).message });
     }
   });
+
+  mountSignedOrders(app, config);
+  app.use(jsonErrors);
 
   return app;
 }

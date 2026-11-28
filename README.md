@@ -10,6 +10,12 @@ The open pull request in this repository is the demo: the Cerebe GitHub App revi
 curl -fsSL https://cerebe.ai/install.sh | sh
 ```
 
+## Signed orders
+
+A signed-in buyer can record an order and fetch an HMAC signature for it. `POST /signed-orders` takes checkout line items and an optional memo. Prices come from the server catalog. `GET /signed-orders/:id/signature` returns the signature. Finance downloads `GET /admin/signed-orders.csv` with `Authorization: Bearer` set to the report key.
+
+`ORDER_SIGNING_KEY` and `ADMIN_REPORT_KEY` are required environment variables and are not stored in the repository. The order ledger is ephemeral to a single process: a restart drops it, and it is not shared across instances.
+
 ## Run it
 
 ```sh
