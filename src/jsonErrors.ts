@@ -28,21 +28,12 @@ export const jsonErrors: ErrorRequestHandler = (err, _req, res, next) => {
     next(err);
     return;
   }
-  const status = (err as { status?: unknown }).status;
+  const rawStatus = (err as { status?: unknown; statusCode?: unknown }).status ?? (err as { statusCode?: unknown }).statusCode;
   const type = (err as { type?: unknown }).type;
-  if (typeof type === "string" && typeof status === "number" && status >= 400 && status < 500) {
-    const message = clientErrorMessage(type);
-    if (message !== undefined) {
-      res.status(status).json({ error: message });
-      return;
-    }
-  }
-  if (err instanceof SyntaxError) {
-    res.status(400).json({ error: "invalid json" });
-    return;
-  }
-  if (status === 413) {
-    res.status(413).json({ error: "request body is too large" });
+  const status = typeof rawStatus === "number" ? rawStatus : err instanceof SyntaxError ? 400 : undefined;
+  if (typeof status === "number" && status >= 400 && status < 500) {
+    const known = typeof type === "string" ? clientErrorMessage(type) : undefined;
+    res.status(status).json({ error: known ?? (status === 413 ? "request body is too large" : "invalid request body") });
     return;
   }
   next(err);

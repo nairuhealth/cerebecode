@@ -30,6 +30,18 @@ describe("json client errors", () => {
     expect(res.body).toEqual({ error: "unsupported charset" });
   });
 
+  it("returns json for a corrupt gzip body", async () => {
+    const app = createApp();
+    const res = await request(app)
+      .post("/login")
+      .set("content-type", "application/json")
+      .set("content-encoding", "gzip")
+      .send(Buffer.from([1, 2, 3, 4]));
+    expect(res.status).toBe(400);
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.body).toEqual({ error: "invalid request body" });
+  });
+
   it("still accepts a normal json login", async () => {
     const app = createApp();
     const res = await request(app).post("/login").send({ userId: "json_ok" });
