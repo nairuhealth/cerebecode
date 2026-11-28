@@ -10,6 +10,10 @@ The open pull request in this repository is the demo: the Cerebe GitHub App revi
 curl -fsSL https://cerebe.ai/install.sh | sh
 ```
 
+## Catalog
+
+A signed-in buyer can price a cart from the catalog. `POST /catalog/carts` takes line items with a sku and quantity and returns integer cent totals priced on the server.
+
 ## Settlements
 
 A signed-in buyer can open a settlement against the server credit balance and reserve part of it. `POST /settlements` takes `amountCents` only; the balance comes from the server, not the request. `POST /settlements/:id/reserve` reduces the remaining balance. `POST /settlements/:id/capture` debits the settlement amount once. `POST /settlements/:id/notify` accepts a notice into this process's in-memory consumer; it does not send mail or call another service. Buyer context for the notice is `POST /settlements/context`.
