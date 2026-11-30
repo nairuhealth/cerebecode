@@ -9,6 +9,7 @@ import { mountCatalog } from "./catalog/routes.js";
 import { mountPurchaseOrders } from "./purchase/routes.js";
 import { mountSettlements } from "./settlement/routes.js";
 import { mountSignedOrders } from "./signing/routes.js";
+import { mountShipments } from "./shipments/routes.js";
 import { mountWarehouse } from "./warehouse/routes.js";
 import { mountWholesale } from "./wholesale/routes.js";
 
@@ -43,6 +44,7 @@ export function createApp() {
   mountSettlements(app);
   mountSignedOrders(app, config);
   mountWarehouse(app);
+  mountShipments(app);
   mountWholesale(app, config);
   app.use(jsonErrors);
 

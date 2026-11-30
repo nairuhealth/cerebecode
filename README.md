@@ -18,6 +18,10 @@ A signed-in buyer can price a cart from the catalog. `POST /catalog/carts` takes
 
 A signed-in buyer can open a settlement against the server credit balance and reserve part of it. `POST /settlements` takes `amountCents` only; the balance comes from the server, not the request. `POST /settlements/:id/reserve` reduces the remaining balance. `POST /settlements/:id/capture` debits the settlement amount once. `POST /settlements/:id/notify` accepts a notice into this process's in-memory consumer; it does not send mail or call another service. Buyer context for the notice is `POST /settlements/context`.
 
+## Shipments
+
+A signed-in buyer can schedule a delivery. `POST /shipments` takes `carrier`, `service` (`ground`, `express`, or `freight`), `shipOn` (`YYYY-MM-DD`), and `stop` with `line1`, `city`, and `postalCode`. The quote is an integer number of cents. `GET /shipments` lists that buyer's shipments. `GET /shipments/:id` returns one shipment.
+
 ## Warehouse receiving
 
 A signed-in buyer can record stock as it arrives. `POST /warehouse/receipts` takes `sku`, `quantity`, and `unitPriceCents`, and stores the line total in integer cents. Read one receipt with `GET /warehouse/receipts/:id`.
