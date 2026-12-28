@@ -6,6 +6,7 @@ import { currentSession } from "./currentSession.js";
 import { logout } from "./logout.js";
 import { totals, type LineItem } from "./billing.js";
 import { mountCatalog } from "./catalog/routes.js";
+import { mountGiftCards } from "./giftcards/routes.js";
 import { mountPurchaseOrders } from "./purchase/routes.js";
 import { mountSettlements } from "./settlement/routes.js";
 import { mountSignedOrders } from "./signing/routes.js";
@@ -39,6 +40,7 @@ export function createApp() {
   });
 
   mountCatalog(app, config);
+  mountGiftCards(app);
   mountPurchaseOrders(app, config);
   mountSettlements(app);
   mountSignedOrders(app, config);

@@ -10,6 +10,10 @@ The open pull request in this repository is the demo: the Cerebe GitHub App revi
 curl -fsSL https://cerebe.ai/install.sh | sh
 ```
 
+## Gift cards
+
+A signed-in buyer can issue a gift card and redeem it against an order total. `POST /gift-cards` takes `amountCents` and returns the card. `GET /gift-cards` lists that buyer's cards, and `GET /gift-cards/:code` returns one. `POST /gift-cards/redeem` applies a card to `orderTotalCents` and returns the amount due. Finance lists issued cards with `GET /admin/gift-cards`.
+
 ## Catalog
 
 A signed-in buyer can price a cart from the catalog. `POST /catalog/carts` takes line items with a sku and quantity and returns integer cent totals priced on the server.
